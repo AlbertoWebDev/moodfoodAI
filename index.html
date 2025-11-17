@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodFood AI - Seguimiento de Dieta</title>
+    <!-- Incluye Tailwind CSS para estilizado rápido y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de Tailwind para usar la fuente Inter y colores personalizados -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4F46E5', // Indigo vibrante para marca
+                        'secondary': '#10B981', // Verde esmeralda para éxito/positivo
+                        'background-dark': '#1F2937', // Gris oscuro para el cuerpo
+                        'card-dark': '#374151', // Gris medio para tarjetas
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para animaciones y scrollbar */
+        body {
+            background-color: #1F2937; /* Fondo oscuro principal */
+            color: #E5E7EB; /* Texto claro */
+        }
+        .card {
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+        }
+        /* Ocultar scrollbar en algunos navegadores para un diseño más limpio */
+        .hide-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;  /* Chrome, Safari and Opera */
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen p-4 sm:p-8">
+
+    <!-- Contenedor Principal Centrado -->
+    <div class="max-w-4xl mx-auto">
+
+        <!-- Encabezado y Marca -->
+        <header class="text-center mb-10 p-4 rounded-xl bg-card-dark shadow-2xl">
+            <h1 class="text-5xl font-extrabold text-primary mb-2">MoodFood AI</h1>
+            <p class="text-xl text-gray-300">
+                Tu asistente inteligente para el seguimiento de la dieta y el estado de ánimo.
+            </p>
+        </header>
+
+        <!-- Sección de Ingreso de Datos (Formulario) -->
+        <section class="bg-card-dark p-6 sm:p-8 rounded-2xl shadow-xl mb-10 card">
+            <h2 class="text-3xl font-semibold mb-6 text-white border-b border-primary pb-3">
+                Registrar Comida y Estado de Ánimo
+            </h2>
+
+            <form id="registroForm" class="space-y-6">
+
+                <!-- Campo de Comida -->
+                <div>
+                    <label for="comida" class="block text-sm font-medium text-gray-400 mb-1">
+                        ¿Qué comiste? (Ej: "Bowl de avena con frutas y nueces")
+                    </label>
+                    <input type="text" id="comida" name="comida" required
+                           class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:border-secondary focus:ring focus:ring-secondary focus:ring-opacity-50 text-white placeholder-gray-500">
+                </div>
+
+                <!-- Campo de Calorías Estimadas -->
+                <div>
+                    <label for="calorias" class="block text-sm font-medium text-gray-400 mb-1">
+                        Calorías (Estimado en kcal)
+                    </label>
+                    <input type="number" id="calorias" name="calorias" required min="0"
+                           class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:border-secondary focus:ring focus:ring-secondary focus:ring-opacity-50 text-white placeholder-gray-500">
+                </div>
+
+                <!-- Campo de Estado de Ánimo -->
+                <div>
+                    <label for="animo" class="block text-sm font-medium text-gray-400 mb-1">
+                        ¿Cómo te sientes después?
+                    </label>
+                    <select id="animo" name="animo" required
+                            class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:border-secondary focus:ring focus:ring-secondary focus:ring-opacity-50 text-white">
+                        <option value="">Selecciona un estado</option>
+                        <option value="Excelente">😊 Excelente</option>
+                        <option value="Bien">🙂 Bien</option>
+                        <option value="Neutral">😐 Neutral</option>
+                        <option value="Cansado">😟 Cansado/Bajo</option>
+                        <option value="Triste">😔 Triste/Mal</option>
+                    </select>
+                </div>
+
+                <!-- Botón de Registro -->
+                <button type="submit"
+                        class="w-full py-3 px-6 bg-primary hover:bg-indigo-600 text-white font-bold rounded-xl transition duration-300 transform hover:scale-[1.01] shadow-lg focus:outline-none focus:ring-4 focus:ring-primary focus:ring-opacity-50">
+                    Guardar Registro
+                </button>
+            </form>
+
+            <!-- Mensaje de Notificación (Invisible por defecto) -->
+            <div id="mensajeNotificacion" class="mt-4 p-3 bg-secondary text-white rounded-lg hidden" role="alert">
+                ¡Registro guardado con éxito!
+            </div>
+        </section>
+
+        <!-- Sección de Historial de Registros -->
+        <section class="bg-card-dark p-6 sm:p-8 rounded-2xl shadow-xl card">
+            <h2 class="text-3xl font-semibold mb-6 text-white border-b border-primary pb-3">
+                Tu Historial de Dieta
+            </h2>
+
+            <!-- Contenedor para la lista de registros -->
+            <div id="historialLista" class="space-y-4 hide-scrollbar max-h-96 overflow-y-auto p-2">
+                <!-- Los registros se añadirán aquí dinámicamente -->
+                <p id="mensajeVacio" class="text-gray-500 italic text-center">
+                    Aún no hay registros. ¡Agrega tu primera comida!
+                </p>
+            </div>
+
+            <!-- Resumen de Calorías (Mock-up de AI) -->
+            <div class="mt-8 pt-4 border-t border-gray-600">
+                <h3 class="text-xl font-medium text-primary mb-3">
+                    Análisis MoodFood AI (Mock)
+                </h3>
+                <div class="p-4 bg-gray-800 rounded-xl">
+                    <p class="text-gray-300">
+                        <span class="font-bold text-secondary">Calorías Totales Hoy:</span> <span id="caloriasHoy">0</span> kcal
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </div> <!-- Fin del Contenedor Principal -->
+
+    <!-- Lógica JavaScript -->
+    <script>
+        // Array para almacenar todos los registros de dieta
+        let registros = [];
+        let caloriasTotalHoy = 0;
+
+        // Referencias a elementos del DOM
+        const form = document.getElementById('registroForm');
+        const historialLista = document.getElementById('historialLista');
+        const mensajeVacio = document.getElementById('mensajeVacio');
+        const mensajeNotificacion = document.getElementById('mensajeNotificacion');
+        const caloriasHoySpan = document.getElementById('caloriasHoy');
+
+        // Función para renderizar un solo registro en el historial
+        function crearRegistroElemento(registro) {
+            const date = new Date(registro.timestamp).toLocaleTimeString('es-ES', {
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            const moodColor = {
+                'Excelente': 'bg-green-500',
+                'Bien': 'bg-blue-500',
+                'Neutral': 'bg-yellow-500',
+                'Cansado': 'bg-orange-500',
+                'Triste': 'bg-red-500',
+            }[registro.animo] || 'bg-gray-500';
+
+            const item = document.createElement('div');
+            item.className = 'flex items-start p-4 bg-card-dark border-l-4 border-primary rounded-lg shadow-md';
+            item.innerHTML = `
+                <div class="flex-shrink-0 w-12 h-12 rounded-full ${moodColor} flex items-center justify-center text-xl font-bold text-white mr-4">
+                    ${registro.animo[0]}
+                </div>
+                <div class="flex-grow">
+                    <p class="font-semibold text-lg text-white">${registro.comida}</p>
+                    <p class="text-sm text-gray-400">
+                        <span class="font-medium text-primary">${registro.calorias} kcal</span> • Ánimo: ${registro.animo}
+                    </p>
+                </div>
+                <div class="flex-shrink-0 text-xs text-gray-500 pt-1">${date}</div>
+            `;
+            return item;
+        }
+
+        // Función para actualizar la lista de historial y el resumen
+        function actualizarHistorial() {
+            historialLista.innerHTML = ''; // Limpiar la lista actual
+            caloriasTotalHoy = 0;
+
+            if (registros.length === 0) {
+                mensajeVacio.classList.remove('hidden');
+                caloriasHoySpan.textContent = 0;
+                return;
+            }
+
+            mensajeVacio.classList.add('hidden');
+
+            registros.forEach(registro => {
+                historialLista.appendChild(crearRegistroElemento(registro));
+                caloriasTotalHoy += registro.calorias;
+            });
+
+            // Actualizar resumen
+            caloriasHoySpan.textContent = caloriasTotalHoy;
+
+            // Guardar en localStorage (esto simula la persistencia)
+            localStorage.setItem('moodfood_registros', JSON.stringify(registros));
+        }
+
+        // Función de inicialización
+        function inicializar() {
+            // Cargar registros desde localStorage
+            const storedRegistros = localStorage.getItem('moodfood_registros');
+            if (storedRegistros) {
+                registros = JSON.parse(storedRegistros).map(r => ({
+                    ...r,
+                    // Asegurar que las calorías son números
+                    calorias: parseInt(r.calorias)
+                }));
+            }
+            actualizarHistorial();
+        }
+
+        // Manejador del envío del formulario
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const comida = document.getElementById('comida').value.trim();
+            const calorias = parseInt(document.getElementById('calorias').value);
+            const animo = document.getElementById('animo').value;
+
+            if (!comida || isNaN(calorias) || calorias < 0 || !animo) {
+                // Aquí podrías mostrar un mensaje de error más específico si fuera necesario
+                console.error("Formulario incompleto o datos inválidos.");
+                return;
+            }
+
+            const nuevoRegistro = {
+                comida,
+                calorias,
+                animo,
+                timestamp: Date.now()
+            };
+
+            // Añadir el nuevo registro al principio del array (más reciente primero)
+            registros.unshift(nuevoRegistro);
+
+            // Actualizar la interfaz
+            actualizarHistorial();
+
+            // Limpiar el formulario
+            form.reset();
+
+            // Mostrar notificación de éxito temporalmente
+            mensajeNotificacion.classList.remove('hidden');
+            setTimeout(() => {
+                mensajeNotificacion.classList.add('hidden');
+            }, 3000);
+        });
+
+        // Iniciar la aplicación al cargar
+        inicializar();
+
+    </script>
+</body>
+</html>
